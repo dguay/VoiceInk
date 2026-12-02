@@ -374,6 +374,7 @@ struct FocusSafePasteVerificationTests {
     @Test(arguments: [
         (CursorPaster.PasteResult.commandNotPosted, PasteRecoveryReason.notPosted),
         (CursorPaster.PasteResult.commandPartiallyPosted, PasteRecoveryReason.partiallyPosted),
+        (CursorPaster.PasteResult.commandNotReceived, PasteRecoveryReason.notLanded),
     ])
     func failedPasteShowsRecoveryCard(result: CursorPaster.PasteResult, reason: PasteRecoveryReason) async {
         let performer = FakePastePerformer()

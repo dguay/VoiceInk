@@ -132,6 +132,8 @@ final class FocusSafePaster {
             return showRecovery(text, reason: .notPosted)
         case .commandPartiallyPosted:
             return showRecovery(text, reason: .partiallyPosted)
+        case .commandNotReceived:
+            return showRecovery(text, reason: .notLanded)
         case .commandPosted:
             break
         }

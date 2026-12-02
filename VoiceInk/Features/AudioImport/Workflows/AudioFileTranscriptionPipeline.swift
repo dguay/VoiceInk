@@ -180,18 +180,22 @@ final class AudioFileTranscriptionPipeline {
 
         onPhase(.processingAudio)
         let conversionStart = ContinuousClock.now
-        let samples = try await audioProcessor.processAudioToSamples(audioURL)
-        try Task.checkCancellation()
-
-        let audioAsset = AVURLAsset(url: audioURL)
-        let duration = CMTimeGetSeconds(try await audioAsset.load(.duration))
-
         let recordingsDirectory = dependencies.recordingsDirectory
         let fileName = "transcribed_\(UUID().uuidString).wav"
         let permanentURL = recordingsDirectory.appendingPathComponent(fileName)
 
-        try FileManager.default.createDirectory(at: recordingsDirectory, withIntermediateDirectories: true)
-        try audioProcessor.saveSamplesAsWav(samples: samples, to: permanentURL)
+        // Release the decoded samples before transcription reads the file.
+        let duration: Double
+        do {
+            let samples = try await audioProcessor.processAudioToSamples(audioURL)
+            try Task.checkCancellation()
+
+            let audioAsset = AVURLAsset(url: audioURL)
+            duration = CMTimeGetSeconds(try await audioAsset.load(.duration))
+
+            try FileManager.default.createDirectory(at: recordingsDirectory, withIntermediateDirectories: true)
+            try audioProcessor.saveSamplesAsWav(samples: samples, to: permanentURL)
+        }
         timings.audioConversion = conversionStart.duration(to: .now).timeInterval
         try Task.checkCancellation()
 
