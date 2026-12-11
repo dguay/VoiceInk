@@ -25,15 +25,20 @@ struct VoiceInkTests {
         selectedText: Bool = false,
         screen: Bool = false
     ) -> EnhancementRuntimeConfiguration {
-        EnhancementRuntimeConfiguration(
+        var placeholders: [String] = []
+        if clipboard { placeholders.append(PromptVariable.clipboard.placeholder) }
+        if selectedText { placeholders.append(PromptVariable.selectedText.placeholder) }
+        if screen { placeholders.append(PromptVariable.screen.placeholder) }
+        let prompt = CustomPrompt(
+            title: "Test",
+            promptText: (["Clean up."] + placeholders).joined(separator: " ")
+        )
+        return EnhancementRuntimeConfiguration(
             mode: nil,
             isEnabled: isEnabled,
-            prompt: nil,
+            prompt: prompt,
             provider: .groq,
-            modelName: "openai/gpt-oss-120b",
-            useClipboardContext: clipboard,
-            useSelectedTextContext: selectedText,
-            useScreenCaptureContext: screen
+            modelName: "openai/gpt-oss-120b"
         )
     }
 

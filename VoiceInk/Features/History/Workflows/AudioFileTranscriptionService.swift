@@ -103,6 +103,7 @@ class AudioTranscriptionService: ObservableObject {
             let transcriptionStart = Date()
             var text = try await transcriber.transcribe(audioURL: url, model: model, context: requestContext)
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
+            let modelOutput = text
             text = TranscriptionOutputFilter.filter(text, language: language)
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
             text = try await vocabulary.correctTranscription(text)
@@ -119,6 +120,7 @@ class AudioTranscriptionService: ObservableObject {
 
             var output = RetranscriptionOutput(
                 text: text,
+                rawText: modelOutput,
                 duration: duration,
                 transcriptionModelName: model.displayName,
                 transcriptionDuration: transcriptionDuration,
@@ -201,9 +203,7 @@ class AudioTranscriptionService: ObservableObject {
         from output: RetranscriptionOutput,
         copyingAudioFrom url: URL
     ) throws -> Transcription {
-        let recordingsDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk")
-            .appendingPathComponent("Recordings")
+        let recordingsDirectory = AppDirectories.recordings
         let permanentURL = recordingsDirectory.appendingPathComponent("retranscribed_\(UUID().uuidString).wav")
 
         do {
@@ -215,6 +215,7 @@ class AudioTranscriptionService: ObservableObject {
 
         return Transcription(
             text: output.text,
+            rawText: output.rawText,
             duration: output.duration,
             enhancedText: output.enhancedText,
             audioFileURL: permanentURL.absoluteString,
@@ -226,13 +227,15 @@ class AudioTranscriptionService: ObservableObject {
             aiRequestSystemMessage: output.aiRequestSystemMessage,
             aiRequestUserMessage: output.aiRequestUserMessage,
             modeName: output.modeName,
-            modeEmoji: output.modeEmoji
+            modeEmoji: output.modeEmoji,
+            transcriptionStatus: .completed
         )
     }
 }
 
 private struct RetranscriptionOutput {
     let text: String
+    let rawText: String?
     let duration: TimeInterval
     let transcriptionModelName: String
     let transcriptionDuration: TimeInterval
@@ -248,6 +251,7 @@ private struct RetranscriptionOutput {
 
     func apply(to transcription: Transcription) {
         transcription.text = text
+        transcription.rawText = rawText
         transcription.enhancedText = enhancedText
         transcription.duration = duration
         transcription.transcriptionModelName = transcriptionModelName

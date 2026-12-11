@@ -53,9 +53,7 @@ final class AudioFileTranscriptionPipeline {
     }
 
     static var defaultRecordingsDirectory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk")
-            .appendingPathComponent("Recordings")
+        AppDirectories.recordings
     }
 
     private let modelContext: ModelContext
@@ -224,6 +222,7 @@ final class AudioFileTranscriptionPipeline {
         timings.transcription = transcriptionStart.duration(to: .now).timeInterval
         // History keeps counting the model load, as it did when the load happened inside transcribe.
         let transcriptionDuration = timings.modelLoad + timings.transcription
+        let modelOutput = text
         text = TranscriptionOutputFilter.filter(text, language: transcriptionConfiguration.language)
         text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         text = try await vocabulary.correctTranscription(text)
@@ -271,6 +270,7 @@ final class AudioFileTranscriptionPipeline {
                 )
                 transcription = Transcription(
                     text: cleanedText,
+                    rawText: modelOutput,
                     duration: duration,
                     enhancedText: enhancementResult.text,
                     audioFileURL: permanentURL.absoluteString,
@@ -285,6 +285,7 @@ final class AudioFileTranscriptionPipeline {
                     aiRequestUserMessage: enhancementResult.userMessage,
                     modeName: modeMetadata.name,
                     modeEmoji: modeMetadata.emoji,
+                    transcriptionStatus: .completed,
                     source: source
                 )
                 finalText = enhancementResult.text
@@ -294,6 +295,7 @@ final class AudioFileTranscriptionPipeline {
                 enhancementFailure = failureDescription
                 transcription = Transcription(
                     text: cleanedText,
+                    rawText: modelOutput,
                     duration: duration,
                     enhancedText: failureMessage,
                     audioFileURL: permanentURL.absoluteString,
@@ -304,12 +306,14 @@ final class AudioFileTranscriptionPipeline {
                     transcriptionDuration: transcriptionDuration,
                     modeName: modeMetadata.name,
                     modeEmoji: modeMetadata.emoji,
+                    transcriptionStatus: .completed,
                     source: source
                 )
             }
         } else {
             transcription = Transcription(
                 text: cleanedText,
+                rawText: modelOutput,
                 duration: duration,
                 audioFileURL: permanentURL.absoluteString,
                 transcriptionModelName: currentModel.displayName,
@@ -317,6 +321,7 @@ final class AudioFileTranscriptionPipeline {
                 transcriptionDuration: transcriptionDuration,
                 modeName: modeMetadata.name,
                 modeEmoji: modeMetadata.emoji,
+                transcriptionStatus: .completed,
                 source: source
             )
         }

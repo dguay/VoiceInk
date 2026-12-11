@@ -355,9 +355,6 @@ struct ScopedAutoDetectEnhancementPromptTests {
             prompt: prompt,
             provider: .groq,
             modelName: "llama",
-            useClipboardContext: false,
-            useSelectedTextContext: false,
-            useScreenCaptureContext: false,
             allowedAutoDetectLanguages: ["en", "fr"]
         )
 
@@ -382,15 +379,12 @@ struct ScopedAutoDetectEnhancementPromptTests {
             prompt: prompt,
             provider: .groq,
             modelName: "llama",
-            useClipboardContext: false,
-            useSelectedTextContext: false,
-            useScreenCaptureContext: false,
             allowedAutoDetectLanguages: []
         )
 
         let systemMessage = service.systemMessageForTesting(prompt: prompt, configuration: configuration)
         #expect(!systemMessage.contains("<ALLOWED_LANGUAGES>"))
-        #expect(systemMessage == prompt.finalPromptText)
+        #expect(systemMessage == prompt.systemText)
     }
 
     @Test func modeRuntimeResolverAppliesConstraintOnlyForAutoDetectModes() throws {

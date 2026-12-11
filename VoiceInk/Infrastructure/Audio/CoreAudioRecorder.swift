@@ -34,7 +34,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
     private var isRecording = false
     private var isAudioUnitInitialized = false
     private var currentDeviceID: AudioDeviceID = 0
-    private var recordingURL: URL?
     // Flushes written samples to disk while recording so a forced restart keeps them.
     // Used only on audioProcessingQueue once recording starts.
     private var checkpointFileDescriptor: Int32 = -1
@@ -168,8 +167,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
         try prepare(deviceID: deviceID, selectedInputChannels: selectedInputChannels)
 
         do {
-            recordingURL = url
-
             // The output file is per recording; the AUHAL setup above is reused.
             try createOutputFile(at: url)
             resetAudioProcessingState()
@@ -179,7 +176,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
             isRecording = false
             recordingActive.store(false, ordering: .releasing)
             closeOutputFile()
-            recordingURL = nil
             teardownPreparedAudioUnit()
             throw error
         }
@@ -214,7 +210,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
 
         let shouldInvalidatePreparation = capturedTooLittleAudio()
         closeOutputFile()
-        recordingURL = nil
 
         // Rebuild the input next time if too little audio was captured.
         if shouldInvalidatePreparation {
@@ -245,14 +240,11 @@ final class CoreAudioRecorder: @unchecked Sendable {
     func teardown() {
         stopRecording()
         teardownPreparedAudioUnit()
-        recordingURL = nil
         currentDeviceID = 0
         resetMeters()
     }
 
     var isCurrentlyRecording: Bool { isRecording }
-    var currentRecordingURL: URL? { recordingURL }
-    var currentDevice: AudioDeviceID { currentDeviceID }
 
     /// Switches to a new input device mid-recording without stopping the file write
     func switchDevice(to newDeviceID: AudioDeviceID, selectedInputChannels: [UInt32]? = nil) throws {
@@ -1354,6 +1346,11 @@ enum CoreAudioRecorderError: LocalizedError {
             .failedToStart(let status):
             return status
         }
+    }
+
+    /// True when coreaudiod has stopped answering and macOS audio needs a restart.
+    static func isAudioSystemNotRunning(_ error: Error) -> Bool {
+        (error as? CoreAudioRecorderError)?.status == kAudioHardwareNotRunningError
     }
 
     var errorDescription: String? {

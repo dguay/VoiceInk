@@ -17,9 +17,6 @@ struct ModeConfigDraft {
     var allowedAutoDetectLanguages: [String]
     var zoomTextPolishingEnabled: Bool
     var isTextFormattingEnabled: Bool
-    var useClipboardContext: Bool
-    var useSelectedTextContext: Bool
-    var useScreenCapture: Bool
     var selectedAIProvider: String?
     var selectedAIModel: String?
     var outputMode: ModeOutputMode
@@ -53,9 +50,6 @@ struct ModeConfigDraft {
             )
             zoomTextPolishingEnabled = false
             isTextFormattingEnabled = true
-            useClipboardContext = false
-            useSelectedTextContext = false
-            useScreenCapture = true
             selectedAIProvider = inheritedConfig?.selectedAIProvider
             selectedAIModel = inheritedConfig?.selectedAIModel
             outputMode = .paste
@@ -85,9 +79,6 @@ struct ModeConfigDraft {
             )
             zoomTextPolishingEnabled = latestConfig.zoomTextPolishingEnabled
             isTextFormattingEnabled = latestConfig.isTextFormattingEnabled
-            useClipboardContext = latestConfig.useClipboardContext
-            useSelectedTextContext = latestConfig.useSelectedTextContext
-            useScreenCapture = latestConfig.useScreenCapture
             selectedAIProvider = latestConfig.selectedAIProvider
             selectedAIModel = latestConfig.selectedAIModel
             outputMode = latestConfig.outputMode
@@ -118,7 +109,7 @@ struct ModeConfigDraft {
         }
 
         if provider == .voiceInkRefine {
-            selectedAIModel = provider.defaultModel
+            selectedAIModel = VoiceInkRefineService.resolvedModelName(selectedAIModel)
             return
         }
 
@@ -207,9 +198,6 @@ struct ModeConfigDraft {
                 selectedLanguage: selectedLanguage,
                 allowedAutoDetectLanguages: AutoDetectLanguageScope.normalizedOrNil(allowedAutoDetectLanguages),
                 zoomTextPolishingEnabled: zoomTextPolishingEnabled,
-                useClipboardContext: useClipboardContext,
-                useSelectedTextContext: useSelectedTextContext,
-                useScreenCapture: useScreenCapture,
                 isTextFormattingEnabled: isTextFormattingEnabled,
                 selectedAIProvider: selectedAIProvider,
                 selectedAIModel: selectedAIModel,
@@ -238,9 +226,6 @@ struct ModeConfigDraft {
             )
             updatedConfig.zoomTextPolishingEnabled = zoomTextPolishingEnabled
             updatedConfig.isTextFormattingEnabled = isTextFormattingEnabled
-            updatedConfig.useClipboardContext = useClipboardContext
-            updatedConfig.useSelectedTextContext = useSelectedTextContext
-            updatedConfig.useScreenCapture = useScreenCapture
             updatedConfig.selectedAIProvider = selectedAIProvider
             updatedConfig.selectedAIModel = selectedAIModel
             updatedConfig.outputMode = outputMode

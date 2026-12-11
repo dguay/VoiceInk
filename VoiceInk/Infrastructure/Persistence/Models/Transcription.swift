@@ -22,7 +22,10 @@ final class Transcription {
         "Recovered recording. VoiceInk quit before this recording finished, so it has not been transcribed yet."
 
     var id: UUID = UUID()
+    /// The transcript after filtering, vocabulary, formatting and word replacements.
     var text: String = ""
+    /// The model's raw output; nil when processing changed nothing or for older transcriptions.
+    var rawText: String?
     var enhancedText: String?
     var timestamp: Date = Date()
     var duration: TimeInterval = 0
@@ -47,6 +50,7 @@ final class Transcription {
 
     init(
         text: String,
+        rawText: String? = nil,
         duration: TimeInterval,
         enhancedText: String? = nil,
         audioFileURL: String? = nil,
@@ -64,6 +68,7 @@ final class Transcription {
     ) {
         self.id = UUID()
         self.text = text
+        self.rawText = Self.storedRawText(rawText, processedText: text)
         self.enhancedText = enhancedText
         self.timestamp = Date()
         self.duration = duration
@@ -89,11 +94,18 @@ final class Transcription {
         source.flatMap(TranscriptionSource.init(rawValue:))
     }
 
+    /// The model output worth keeping beside `processedText`: nil when processing left it as is.
+    static func storedRawText(_ rawText: String?, processedText: String) -> String? {
+        guard let rawText, rawText != processedText else { return nil }
+        return rawText
+    }
+
     func markAsCanceledTranscription(
         duration: TimeInterval? = nil,
         modelName: String? = nil
     ) {
         text = Self.canceledTranscriptionText
+        rawText = nil
         enhancedText = nil
         transcriptionStatus = TranscriptionStatus.canceled.rawValue
         if let duration {

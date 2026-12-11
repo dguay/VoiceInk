@@ -49,9 +49,6 @@ struct EnhancementRuntimeConfiguration {
     let prompt: CustomPrompt?
     let provider: AIProvider?
     let modelName: String?
-    let useClipboardContext: Bool
-    let useSelectedTextContext: Bool
-    let useScreenCaptureContext: Bool
     let allowedAutoDetectLanguages: [String]
 
     init(
@@ -60,9 +57,6 @@ struct EnhancementRuntimeConfiguration {
         prompt: CustomPrompt?,
         provider: AIProvider?,
         modelName: String?,
-        useClipboardContext: Bool,
-        useSelectedTextContext: Bool,
-        useScreenCaptureContext: Bool,
         allowedAutoDetectLanguages: [String] = []
     ) {
         self.mode = mode
@@ -70,11 +64,13 @@ struct EnhancementRuntimeConfiguration {
         self.prompt = prompt
         self.provider = provider
         self.modelName = modelName
-        self.useClipboardContext = useClipboardContext
-        self.useSelectedTextContext = useSelectedTextContext
-        self.useScreenCaptureContext = useScreenCaptureContext
         self.allowedAutoDetectLanguages = allowedAutoDetectLanguages
     }
+
+    var useClipboardContext: Bool { prompt?.uses(.clipboard) ?? false }
+    // Selected text is read just before enhancement, only when the prompt has its placeholder.
+    var useSelectedTextContext: Bool { prompt?.uses(.selectedText) ?? false }
+    var useScreenCaptureContext: Bool { prompt?.uses(.screen) ?? false }
 
     func replacingPrompt(_ prompt: CustomPrompt) -> EnhancementRuntimeConfiguration {
         EnhancementRuntimeConfiguration(
@@ -83,9 +79,6 @@ struct EnhancementRuntimeConfiguration {
             prompt: prompt,
             provider: provider,
             modelName: modelName,
-            useClipboardContext: useClipboardContext,
-            useSelectedTextContext: useSelectedTextContext,
-            useScreenCaptureContext: useScreenCaptureContext,
             allowedAutoDetectLanguages: allowedAutoDetectLanguages
         )
     }
@@ -227,9 +220,6 @@ enum ModeRuntimeResolver {
             prompt: prompt,
             provider: provider,
             modelName: modelName,
-            useClipboardContext: provider == .voiceInkRefine ? false : mode?.useClipboardContext ?? false,
-            useSelectedTextContext: provider == .voiceInkRefine ? false : mode?.useSelectedTextContext ?? true,
-            useScreenCaptureContext: provider == .voiceInkRefine ? false : mode?.useScreenCapture ?? false,
             allowedAutoDetectLanguages: allowedAutoDetectLanguages
         )
     }
@@ -321,7 +311,7 @@ enum ModeRuntimeResolver {
         }
 
         if provider == .voiceInkRefine {
-            return provider.defaultModel
+            return VoiceInkRefineService.resolvedModelName(configuredModelName)
         }
 
         let models = aiService.availableModels(for: provider)

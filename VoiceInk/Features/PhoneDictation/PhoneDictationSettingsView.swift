@@ -9,7 +9,10 @@ struct PhoneDictationSettingsSection: View {
     @State private var copiedToken = false
 
     var body: some View {
-        Section {
+        SettingsSection(
+            "Phone Dictation",
+            footer: "Scan the code with the VoiceInk Android app. Regenerating the token unpairs every phone."
+        ) {
             Toggle(
                 isOn: Binding(
                     get: { controller.isEnabled },
@@ -83,12 +86,6 @@ struct PhoneDictationSettingsSection: View {
                         .foregroundStyle(.red)
                 }
             }
-        } header: {
-            Text("Phone Dictation")
-        } footer: {
-            Text(
-                "Scan the code with the VoiceInk Android app. Regenerating the token unpairs every phone."
-            )
         }
         .onAppear {
             controller.refreshAddresses()
