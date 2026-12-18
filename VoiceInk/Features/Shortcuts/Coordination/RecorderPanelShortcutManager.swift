@@ -11,6 +11,7 @@ final class RecorderPanelShortcutManager: ObservableObject {
     private var settingsChangeObserver: NSObjectProtocol?
     private var modeAvailabilityObserver: NSObjectProtocol?
     private var recordingStateCancellable: AnyCancellable?
+    private var fileModeArmedCancellable: AnyCancellable?
     private var observedSendKey: FinishAndSendKey
     private let visibleRecorderMonitor: ShortcutMonitor
 
@@ -59,6 +60,10 @@ final class RecorderPanelShortcutManager: ObservableObject {
         setupVisibilityObserver()
         recordingStateCancellable = recorderUIManager.recordingStatePublisher?.sink { [weak self] state in
             Task { @MainActor in self?.refreshVisibleShortcuts(reason: "recording-state.\(state)") }
+        }
+        // Arming File Mode registers Return so it is consumed.
+        fileModeArmedCancellable = recorderUIManager.fileModeArmedPublisher?.removeDuplicates().dropFirst().sink { [weak self] armed in
+            Task { @MainActor in self?.refreshVisibleShortcuts(reason: "file-mode.\(armed ? "armed" : "disarmed")") }
         }
     }
 
@@ -126,8 +131,12 @@ final class RecorderPanelShortcutManager: ObservableObject {
             shortcuts[.recorderPanelEscape] = .key(keyCode: UInt16(kVK_Escape), modifierFlags: [])
         }
 
-        if FinishAndSendSettings.selectedKey.isEnabled && recorderUIManager.isActivelyRecording {
-            shortcuts[.recorderPanelReturn] = .key(keyCode: UInt16(kVK_Return), modifierFlags: [])
+        if FileModeRecorderGuardrails.registersReturn(
+            isActivelyRecording: recorderUIManager.isActivelyRecording,
+            isFileModeArmed: recorderUIManager.isFileModeArmed,
+            finishAndSendEnabled: FinishAndSendSettings.selectedKey.isEnabled
+        ) {
+            shortcuts[.recorderPanelReturn] = FileModeRecorderGuardrails.returnShortcut
         }
 
         if canUseModeShortcuts {
@@ -146,8 +155,19 @@ final class RecorderPanelShortcutManager: ObservableObject {
         let reservedShortcuts = Array(ShortcutStore.shortcuts(for: reservedActions).values)
             + shortcuts.filter { $0.key != .cancelRecorder && $0.key != .recorderPanelEscape }.map(\.value)
 
+        // File Mode taps exist only while recording, on Control sides no shortcut uses.
+        var fileModeActions = Set<ShortcutAction>()
+        if recorderUIManager.isActivelyRecording {
+            let boundShortcuts = Array(ShortcutStore.shortcuts(for: reservedActions + [.cancelRecorder]).values)
+            for (action, shortcut) in FileModeControlTap.shortcuts(excludingSidesBoundBy: boundShortcuts) {
+                shortcuts[action] = shortcut
+                fileModeActions.insert(action)
+            }
+        }
+
         visibleRecorderMonitor.start(
             shortcuts: shortcuts,
+            standaloneModifierActions: fileModeActions,
             reservedShortcuts: reservedShortcuts,
             onShortcutDown: { [weak self] action, _ in
                 await self?.handleRecorderPanelShortcut(action)
@@ -174,14 +194,22 @@ final class RecorderPanelShortcutManager: ObservableObject {
         case .recorderPanelEscape:
             await handleEscapeShortcut()
         case .recorderPanelReturn:
-            if FinishAndSendSettings.selectedKey.isEnabled {
+            switch FileModeRecorderGuardrails.returnAction(
+                isFileModeArmed: recorderUIManager.isFileModeArmed,
+                finishAndSendEnabled: FinishAndSendSettings.selectedKey.isEnabled
+            ) {
+            case .suppressedForFileMode:
+                ShortcutDiagnostics.notice("panel action=recorderPanelReturn result=suppressed reason=file-mode-armed")
+            case .finishAndSend:
                 ShortcutDiagnostics.notice("panel action=recorderPanelReturn result=finish-and-send-requested")
                 await recorderUIManager.finishRecordingAndSend()
-            } else {
+            case .ignored:
                 ShortcutDiagnostics.notice("panel action=recorderPanelReturn result=ignored reason=send-key-disabled")
             }
         case .recorderPanelMode(let index):
             handleModeSelectionShortcut(index: index)
+        case .recorderPanelFileMode(let keyCode):
+            recorderUIManager.toggleFileMode(controlKeyCode: keyCode)
         default:
             break
         }
@@ -255,8 +283,8 @@ final class RecorderPanelShortcutManager: ObservableObject {
         }
 
         let selectedConfig = availableConfigurations[index]
-        ShortcutDiagnostics.notice("panel action=recorderPanelMode_\(index) result=mode-selected modeID=\(selectedConfig.id)")
-        modeManager.setActiveConfiguration(selectedConfig)
+        let disarmedFileMode = recorderUIManager.modeChoice.choose(selectedConfig)
+        ShortcutDiagnostics.notice("panel action=recorderPanelMode_\(index) result=mode-selected modeID=\(selectedConfig.id) fileModeDisarmed=\(disarmedFileMode)")
     }
 
     isolated deinit {
@@ -272,6 +300,7 @@ final class RecorderPanelShortcutManager: ObservableObject {
 
         visibilityTask?.cancel()
         recordingStateCancellable?.cancel()
+        fileModeArmedCancellable?.cancel()
         visibleRecorderMonitor.stop(reason: "deinit")
         resetEscapeState()
     }

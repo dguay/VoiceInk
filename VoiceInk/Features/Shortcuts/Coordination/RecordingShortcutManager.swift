@@ -79,6 +79,7 @@ class RecordingShortcutManager: ObservableObject {
 
     private static func canHandleShortcutAction(for recordingState: RecordingState) -> Bool {
         recordingState != .transcribing && recordingState != .enhancing && recordingState != .busy
+            && recordingState != .saving
     }
 
     init(engine: VoiceInkEngine, recorderUIManager: RecorderUIManager) {

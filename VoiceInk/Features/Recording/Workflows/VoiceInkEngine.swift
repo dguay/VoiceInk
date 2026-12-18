@@ -100,6 +100,15 @@ class VoiceInkEngine: NSObject, ObservableObject {
     }
     @Published var shouldCancelRecording = false
     @Published var partialTranscript: String = ""
+    /// Whether the recording in progress is saved as an audio file instead of transcribed.
+    @Published private(set) var isFileModeArmed = false
+    private var fileModeArming = FileModeArming() {
+        didSet {
+            if isFileModeArmed != fileModeArming.isArmed { isFileModeArmed = fileModeArming.isArmed }
+        }
+    }
+    private var activeFileModeExport: FileModeExportJob?
+    lazy var fileModeSaver = FileModeRecordingSaver.live
     var currentSession: TranscriptionSession?
     private var currentSessionTranscriptionConfiguration: TranscriptionRuntimeConfiguration?
     private(set) var activeRecordingStartID: UUID?
@@ -184,6 +193,16 @@ class VoiceInkEngine: NSObject, ObservableObject {
             return
         }
 
+        if recordingState == .saving {
+            // Only an explicit cancel stops a File Mode export.
+            return
+        }
+
+        if recordingState == .recording, fileModeArming.isArmed {
+            await stopFileModeRecording()
+            return
+        }
+
         if recordingState == .recording {
             // Stopping the hardware suspends. Keep all inputs tied to this recording
             // before cancellation or a new recording can replace the shared state.
@@ -249,6 +268,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
             activePipelineTranscriptionID = nil
             shouldCancelRecording = false
             partialTranscript = ""
+            fileModeArming.reset()
             activeRecordingUseCase = recordingUseCase
             clearActiveRecordingContext()
 
@@ -736,6 +756,11 @@ class VoiceInkEngine: NSObject, ObservableObject {
             partialTranscript = ""
             recordingState = .idle
             shouldFinishSessionImmediately = false
+        case .saving:
+            cancelFileModeExport()
+            partialTranscript = ""
+            recordingState = .idle
+            shouldFinishSessionImmediately = false
         case .idle, .busy:
             partialTranscript = ""
             shouldCancelRecording = false
@@ -750,6 +775,8 @@ class VoiceInkEngine: NSObject, ObservableObject {
 
     func resetRecordingSession() async {
         cancelCurrentSession()
+        cancelFileModeExport()
+        fileModeArming.reset()
         activeRecordingStartID = nil
         activePipelineTranscriptionID = nil
         canceledPipelineTranscriptionIDs.removeAll()
@@ -765,6 +792,87 @@ class VoiceInkEngine: NSObject, ObservableObject {
         await cleanupResources()
     }
 
+    // MARK: - File Mode
+
+    /// Arms or disarms File Mode for the recording in progress.
+    @discardableResult
+    func toggleFileMode() -> Bool {
+        guard activeRecordingStartID != nil else { return false }
+        return fileModeArming.toggle(during: recordingState)
+    }
+
+    /// Turns File Mode off; an explicit mode choice returns the recording to transcription.
+    @discardableResult
+    func disarmFileMode() -> Bool {
+        guard fileModeArming.isArmed else { return false }
+        fileModeArming.reset()
+        return true
+    }
+
+    /// Stops an armed recording and saves all of it as an audio file instead of transcribing it.
+    private func stopFileModeRecording() async {
+        // Read everything tied to this recording before stopping the hardware suspends.
+        let audioURL = recordedFile
+        let isAssistantFollowUp = activeRecordingUseCase.isAssistantFollowUp
+        let stoppedAt = Date()
+        let saver = fileModeSaver
+        let job = FileModeExportJob()
+        activeFileModeExport = job
+        fileModeArming.reset()
+        activeRecordingUseCase = .newSession
+        activeRecordingStartID = nil
+        partialTranscript = ""
+        recordingState = .saving
+        let savingStartedAt = ContinuousClock.now
+        // Live transcription keeps running while armed; only an armed stop discards it.
+        cancelCurrentSession()
+        clearActiveRecordingContext()
+        await recorder.stopRecording()
+
+        guard activeFileModeExport === job else {
+            // Canceled or reset while stopping: discard the recording.
+            if let audioURL { try? FileManager.default.removeItem(at: audioURL) }
+            if recordingState == .idle { await cleanupResources() }
+            return
+        }
+        guard let audioURL else {
+            logger.error("❌ No recorded file found after stopping a File Mode recording")
+            activeFileModeExport = nil
+            recordingState = .idle
+            await cleanupResources()
+            await recorderUIManager?.dismissRecorderPanel()
+            return
+        }
+        recordedFile = nil
+
+        let task = Task { @MainActor in await saver.save(recordingAt: audioURL, stoppedAt: stoppedAt) }
+        job.task = task
+        let outcome = await task.value
+        await FileModeSavingIndicator.holdUntilNoticeable(since: savingStartedAt)
+
+        if activeFileModeExport === job {
+            await cleanupResources()
+        }
+        guard activeFileModeExport === job else {
+            // Canceled or reset while saving.
+            saver.finishAfterCancellation(outcome)
+            if recordingState == .idle { await cleanupResources() }
+            return
+        }
+        activeFileModeExport = nil
+        recordingState = .idle
+        await saver.finish(outcome) { [weak self] in
+            // A follow-up returns to the open conversation.
+            guard !isAssistantFollowUp else { return }
+            await self?.recorderUIManager?.dismissRecorderPanel()
+        }
+    }
+
+    private func cancelFileModeExport() {
+        activeFileModeExport?.cancel()
+        activeFileModeExport = nil
+    }
+
     private func requestRecordingCancellation() {
         shouldCancelRecording = true
 
@@ -778,10 +886,17 @@ class VoiceInkEngine: NSObject, ObservableObject {
     }
 
     private func finishActiveRecorderCancellation() async {
+        // A canceled File Mode recording is discarded, without a History entry.
+        let discardedFile = fileModeArming.isArmed ? recordedFile : nil
+        fileModeArming.reset()
         activeRecordingStartID = nil
         clearActiveRecordingContext()
         await recorder.stopRecording()
-        await saveCanceledRecording()
+        if let discardedFile {
+            try? FileManager.default.removeItem(at: discardedFile)
+        } else {
+            await saveCanceledRecording()
+        }
         recordedFile = nil
         partialTranscript = ""
         recordingState = .idle

@@ -247,8 +247,15 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
                 }
             case .busy:
                 await dismissRecorderPanel()
+            case .saving:
+                // Only an explicit cancel stops a File Mode export.
+                ShortcutDiagnostics.notice("recorder-toggle result=ignored reason=saving")
             }
         } else {
+            guard engine.recordingState != .saving else {
+                ShortcutDiagnostics.notice("recorder-toggle result=ignored reason=saving")
+                return
+            }
             SoundManager.shared.playStartSound()
             isRecorderPanelVisible = true
             await engine.toggleRecord(modeId: modeId)
@@ -284,10 +291,20 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
                 await engine.toggleRecord()
             case .idle, .starting:
                 await self.cancelRecording()
-            case .transcribing, .enhancing, .busy:
+            case .transcribing, .enhancing, .busy, .saving:
                 break
             }
         }
+    }
+
+    /// Toggles File Mode for the recording in progress, silently.
+    func toggleFileMode(controlKeyCode: UInt16) {
+        guard isRecorderPanelVisible, let engine else {
+            ShortcutDiagnostics.notice("file-mode result=ignored reason=panel-hidden key=\(controlKeyCode)")
+            return
+        }
+        let toggled = engine.toggleFileMode()
+        ShortcutDiagnostics.notice("file-mode result=\(toggled ? "toggled" : "ignored") armed=\(engine.isFileModeArmed) state=\(engine.recordingState) key=\(controlKeyCode)")
     }
 
     var isActivelyRecording: Bool {
@@ -296,6 +313,19 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
 
     var recordingStatePublisher: AnyPublisher<RecordingState, Never>? {
         engine?.$recordingState.eraseToAnyPublisher()
+    }
+
+    var isFileModeArmed: Bool {
+        engine?.isFileModeArmed ?? false
+    }
+
+    var fileModeArmedPublisher: AnyPublisher<Bool, Never>? {
+        engine?.$isFileModeArmed.eraseToAnyPublisher()
+    }
+
+    /// An explicit mode choice from the recorder panel shortcuts.
+    var modeChoice: RecorderModeChoice {
+        RecorderModeChoice(disarmFileMode: { [weak self] in self?.engine?.disarmFileMode() ?? false })
     }
 
     func dismissRecorderPanel() async {
@@ -367,7 +397,7 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
     @objc public func handleDismissRecorderPanelNotification() {
         Task {
             switch engine?.recordingState {
-            case .starting, .recording, .transcribing, .enhancing:
+            case .starting, .recording, .transcribing, .enhancing, .saving:
                 await cancelRecording()
             case .idle, .busy, nil:
                 await dismissRecorderPanel()

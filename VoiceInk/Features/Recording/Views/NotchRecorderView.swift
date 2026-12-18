@@ -9,6 +9,11 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     let onCloseTapped: () -> Void
     let onAssistantFollowUp: (String) -> Void
     @AppStorage(RecorderDisplaySettingsKeys.showLiveTranscript) private var showLiveTranscript = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var fileMode: FileModeRecorderAppearance {
+        FileModeRecorderAppearance(stateProvider)
+    }
 
     // MARK: - Display State
 
@@ -26,9 +31,10 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
 
         switch stateProvider.recordingState {
         case .recording:
-            let shouldShowLive = showLiveTranscript && !stateProvider.partialTranscript.isEmpty
+            let shouldShowLive = showLiveTranscript && !fileMode.hidesLiveTranscript
+                && !stateProvider.partialTranscript.isEmpty
             return shouldShowLive ? .liveText : .active
-        case .transcribing, .enhancing:
+        case .transcribing, .enhancing, .saving:
             return .active
         default:
             return .collapsed
@@ -44,6 +50,8 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     // MARK: - Layout Constants
 
     private let recordingSideExpansion: CGFloat = 90
+    /// Room for the File Mode badge beside the record and mode buttons.
+    private let fileModeSideExpansion: CGFloat = 110
     private let transcriptSideExpansion: CGFloat = 110
     private let assistantSideExpansion: CGFloat = 230
     private let activeHeightBonus: CGFloat = 6
@@ -57,7 +65,7 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     private var pillWidth: CGFloat {
         switch displayState {
         case .collapsed: return notchWidth
-        case .active: return notchWidth + recordingSideExpansion * 2
+        case .active: return notchWidth + activeSideExpansion * 2
         case .liveText: return notchWidth + transcriptSideExpansion * 2
         case .assistant: return notchWidth + assistantSideExpansion * 2
         }
@@ -79,8 +87,12 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
         case .assistant:
             return assistantSideExpansion
         case .active, .collapsed:
-            return recordingSideExpansion
+            return activeSideExpansion
         }
+    }
+
+    private var activeSideExpansion: CGFloat {
+        fileMode.isActive ? fileModeSideExpansion : recordingSideExpansion
     }
 
     private var sideEdgePadding: CGFloat {
@@ -92,7 +104,7 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     }
 
     private var liveAssistantFollowUpText: String {
-        guard showLiveTranscript, stateProvider.recordingState == .recording else { return "" }
+        guard showLiveTranscript, !fileMode.hidesLiveTranscript, stateProvider.recordingState == .recording else { return "" }
         return stateProvider.partialTranscript
     }
 
@@ -112,6 +124,7 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
             pill.position(x: geo.size.width / 2, y: pillHeight / 2)
         }
         .animation(pillAnimation, value: displayState)
+        .animation(reduceMotion ? nil : expandAnimation, value: fileMode.isActive)
     }
 
     // MARK: - Pill
@@ -144,10 +157,19 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
                 } else {
                     RecorderRecordButton(
                         recordingState: stateProvider.recordingState,
+                        isFileMode: fileMode.isActive,
                         action: onRecordButtonTapped
                     )
                 }
-                RecorderModeButton(buttonSize: 20, padding: EdgeInsets())
+                RecorderModeButton(
+                    buttonSize: 20,
+                    padding: EdgeInsets(),
+                    modeChoice: .recorderPicker(for: stateProvider)
+                )
+                if fileMode.isActive {
+                    FileModeBadge()
+                        .transition(.opacity)
+                }
                 Spacer(minLength: 0)
             }
             .padding(.leading, sideEdgePadding)
@@ -164,7 +186,8 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
                 RecorderStatusDisplay(
                     currentState: stateProvider.recordingState,
                     audioMeterProvider: recorder.audioMeterSnapshot,
-                    menuBarHeight: notchHeight
+                    menuBarHeight: notchHeight,
+                    isFileMode: fileMode.isActive
                 )
             }
             .padding(.trailing, sideEdgePadding)

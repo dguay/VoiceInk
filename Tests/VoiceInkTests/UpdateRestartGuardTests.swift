@@ -15,7 +15,7 @@ struct UpdateRestartGuardTests {
     @Test
     func onlyAnIdleEngineAllowsARestart() {
         #expect(UpdateRestartGuard.blockingReason(for: .idle) == nil)
-        for busyState in [RecordingState.starting, .recording, .transcribing, .enhancing, .busy] {
+        for busyState in [RecordingState.starting, .recording, .transcribing, .enhancing, .busy, .saving] {
             #expect(UpdateRestartGuard.blockingReason(for: busyState)?.isEmpty == false)
         }
         #expect(UpdateRestartGuard.blockingReason(for: .recording)?.contains("recording") == true)

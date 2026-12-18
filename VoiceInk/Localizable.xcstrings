@@ -8156,6 +8156,34 @@
         }
       }
     },
+    "Audio file copied to clipboard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audiodatei in Zwischenablage kopiert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier audio copié dans le presse-papiers"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーディオファイルをクリップボードにコピーしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频文件已拷贝到剪贴板"
+          }
+        }
+      }
+    },
     "Audio file is %.1f seconds long. Please use an audio file that is %.0f seconds or shorter for start and stop sounds." : {
       "localizations" : {
         "de" : {
@@ -11801,6 +11829,34 @@
         }
       }
     },
+    "Could not convert the recording to an audio file. The recording was kept in VoiceInk." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme konnte nicht in eine Audiodatei umgewandelt werden. Die Aufnahme wurde in VoiceInk behalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de convertir l'enregistrement en fichier audio. L'enregistrement a été conservé dans VoiceInk."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音をオーディオファイルに変換できませんでした。録音はVoiceInkに残されています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法将录音转换为音频文件。录音已保留在 VoiceInk 中。"
+          }
+        }
+      }
+    },
     "Could not create the download URL for %@." : {
       "localizations" : {
         "de" : {
@@ -11967,6 +12023,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法将设置存储到文件：%@"
+          }
+        }
+      }
+    },
+    "Could not save the audio file to the Desktop. The recording was kept in VoiceInk." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Audiodatei konnte nicht auf dem Schreibtisch gespeichert werden. Die Aufnahme wurde in VoiceInk behalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d'enregistrer le fichier audio sur le Bureau. L'enregistrement a été conservé dans VoiceInk."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーディオファイルをデスクトップに保存できませんでした。録音はVoiceInkに残されています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法将音频文件存储到桌面。录音已保留在 VoiceInk 中。"
           }
         }
       }
@@ -17984,6 +18068,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "快速转写，不使用 AI 增强。"
+          }
+        }
+      }
+    },
+    "File Mode" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateimodus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode fichier"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルモード"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件模式"
           }
         }
       }
@@ -32029,6 +32141,34 @@
         }
       }
     },
+    "Reveal in Finder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Finder zeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher dans le Finder"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finderで表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Finder 中显示"
+          }
+        }
+      }
+    },
     "Review" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32559,6 +32699,34 @@
         }
       }
     },
+    "Saves this recording as an audio file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichert diese Aufnahme als Audiodatei"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegarde cet enregistrement comme fichier audio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この録音をオーディオファイルとして保存します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将此录音存储为音频文件"
+          }
+        }
+      }
+    },
     "Saving" : {
       "localizations" : {
         "de" : {
@@ -32583,6 +32751,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在存储"
+          }
+        }
+      }
+    },
+    "Saving audio file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audiodatei wird gespeichert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement du fichier audio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーディオファイルを保存中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在存储音频文件"
           }
         }
       }
@@ -35694,6 +35890,34 @@
         }
       }
     },
+    "Stop recording and save audio file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme stoppen und Audiodatei speichern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter l'enregistrement et sauvegarder le fichier audio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音を停止してオーディオファイルを保存"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止录音并存储音频文件"
+          }
+        }
+      }
+    },
     "Stop Sound" : {
       "localizations" : {
         "de" : {
@@ -36805,6 +37029,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "找不到要转写的音频文件。"
+          }
+        }
+      }
+    },
+    "The audio file was saved to the Desktop but could not be copied to the clipboard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Audiodatei wurde auf dem Schreibtisch gespeichert, konnte aber nicht in die Zwischenablage kopiert werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier audio a été enregistré sur le Bureau, mais n'a pas pu être copié dans le presse-papiers"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーディオファイルはデスクトップに保存されましたが、クリップボードにコピーできませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频文件已存储到桌面，但无法拷贝到剪贴板"
           }
         }
       }

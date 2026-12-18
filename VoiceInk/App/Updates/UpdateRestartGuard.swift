@@ -15,6 +15,8 @@ enum UpdateRestartGuard {
             return "VoiceInk is enhancing a transcription. Restart and Update is available when enhancement finishes."
         case .busy:
             return "VoiceInk is finishing a transcription. Restart and Update is available when it is idle."
+        case .saving:
+            return "VoiceInk is saving a recording as an audio file. Restart and Update is available when it finishes."
         }
     }
 
