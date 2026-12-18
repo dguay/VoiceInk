@@ -8,6 +8,11 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     let onCloseTapped: () -> Void
     let onAssistantFollowUp: (String) -> Void
     @AppStorage(RecorderDisplaySettingsKeys.showLiveTranscript) private var showLiveTranscript = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var fileMode: FileModeRecorderAppearance {
+        FileModeRecorderAppearance(stateProvider)
+    }
 
     // MARK: - Layout Constants
 
@@ -21,6 +26,7 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     // true when live transcript is streaming in during recording
     private var hasLiveTranscript: Bool {
         showLiveTranscript
+            && !fileMode.hidesLiveTranscript
             && stateProvider.recordingState == .recording
             && !stateProvider.partialTranscript.isEmpty
     }
@@ -34,7 +40,7 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     }
 
     private var liveAssistantFollowUpText: String {
-        guard showLiveTranscript, stateProvider.recordingState == .recording else { return "" }
+        guard showLiveTranscript, !fileMode.hidesLiveTranscript, stateProvider.recordingState == .recording else { return "" }
         return stateProvider.partialTranscript
     }
 
@@ -46,28 +52,38 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
                 } else {
                     RecorderRecordButton(
                         recordingState: stateProvider.recordingState,
+                        isFileMode: fileMode.isActive,
                         action: onRecordButtonTapped
                     )
                 }
             }
             .padding(.leading, 10)
 
+            if fileMode.isActive {
+                FileModeBadge()
+                    .padding(.leading, 8)
+                    .transition(.opacity)
+            }
+
             Spacer(minLength: 0)
 
             RecorderStatusDisplay(
                 currentState: stateProvider.recordingState,
-                audioMeterProvider: recorder.audioMeterSnapshot
+                audioMeterProvider: recorder.audioMeterSnapshot,
+                isFileMode: fileMode.isActive
             )
 
             Spacer(minLength: 0)
 
             RecorderModeButton(
                 buttonSize: 22,
-                padding: EdgeInsets()
+                padding: EdgeInsets(),
+                modeChoice: .recorderPicker(for: stateProvider)
             )
             .padding(.trailing, 12)
         }
         .frame(height: controlBarHeight)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: fileMode.isActive)
     }
 
     private var transcriptSection: some View {

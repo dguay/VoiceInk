@@ -315,6 +315,19 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
         engine?.$recordingState.eraseToAnyPublisher()
     }
 
+    var isFileModeArmed: Bool {
+        engine?.isFileModeArmed ?? false
+    }
+
+    var fileModeArmedPublisher: AnyPublisher<Bool, Never>? {
+        engine?.$isFileModeArmed.eraseToAnyPublisher()
+    }
+
+    /// An explicit mode choice from the recorder panel shortcuts.
+    var modeChoice: RecorderModeChoice {
+        RecorderModeChoice(disarmFileMode: { [weak self] in self?.engine?.disarmFileMode() ?? false })
+    }
+
     func dismissRecorderPanel() async {
         guard let engine = engine else { return }
 

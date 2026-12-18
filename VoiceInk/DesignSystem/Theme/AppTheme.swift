@@ -71,6 +71,8 @@ enum AppTheme {
         static let inactiveSurface = Color(red: 0.30, green: 0.30, blue: 0.32)
         static let inactiveBorder = Color(red: 0.42, green: 0.42, blue: 0.44)
         static let inactiveMark = Color(red: 0.78, green: 0.78, blue: 0.80)
+        /// Recorder accent while File Mode is armed or saving; distinct from the white visualizer and the red record button.
+        static let fileModeAccent = Color(nsColor: .systemTeal)
     }
 
     enum Glass {
