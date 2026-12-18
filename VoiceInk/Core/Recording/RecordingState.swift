@@ -7,4 +7,6 @@ enum RecordingState: Equatable {
     case transcribing
     case enhancing
     case busy
+    /// A File Mode recording is being exported to an audio file.
+    case saving
 }

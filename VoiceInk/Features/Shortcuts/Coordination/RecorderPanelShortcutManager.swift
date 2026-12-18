@@ -146,8 +146,19 @@ final class RecorderPanelShortcutManager: ObservableObject {
         let reservedShortcuts = Array(ShortcutStore.shortcuts(for: reservedActions).values)
             + shortcuts.filter { $0.key != .cancelRecorder && $0.key != .recorderPanelEscape }.map(\.value)
 
+        // File Mode taps exist only while recording, on Control sides no shortcut uses.
+        var fileModeActions = Set<ShortcutAction>()
+        if recorderUIManager.isActivelyRecording {
+            let boundShortcuts = Array(ShortcutStore.shortcuts(for: reservedActions + [.cancelRecorder]).values)
+            for (action, shortcut) in FileModeControlTap.shortcuts(excludingSidesBoundBy: boundShortcuts) {
+                shortcuts[action] = shortcut
+                fileModeActions.insert(action)
+            }
+        }
+
         visibleRecorderMonitor.start(
             shortcuts: shortcuts,
+            standaloneModifierActions: fileModeActions,
             reservedShortcuts: reservedShortcuts,
             onShortcutDown: { [weak self] action, _ in
                 await self?.handleRecorderPanelShortcut(action)
@@ -182,6 +193,8 @@ final class RecorderPanelShortcutManager: ObservableObject {
             }
         case .recorderPanelMode(let index):
             handleModeSelectionShortcut(index: index)
+        case .recorderPanelFileMode(let keyCode):
+            recorderUIManager.toggleFileMode(controlKeyCode: keyCode)
         default:
             break
         }
