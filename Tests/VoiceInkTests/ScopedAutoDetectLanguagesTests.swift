@@ -253,6 +253,7 @@ struct ScopedAutoDetectSettingsTests {
 
         let backup = BackupFile(
             version: "1.0",
+            promptFormat: nil,
             customPrompts: [],
             modeConfigs: [bilingualMode, legacyMode],
             modeShortcuts: nil,

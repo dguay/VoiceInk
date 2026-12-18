@@ -230,6 +230,7 @@ struct VoiceInkApp: App {
         _prewarmService = StateObject(wrappedValue: prewarmService)
 
         appDelegate.menuBarManager = menuBarManager
+        appDelegate.engine = engine
 
         // Test hosts must not take over the phone dictation port. The update health-check launch
         // does start it: the installer quits the old app first, and that launch stays running as
