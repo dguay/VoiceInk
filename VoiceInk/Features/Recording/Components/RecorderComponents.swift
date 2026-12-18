@@ -47,7 +47,7 @@ struct RecorderRecordButton: View {
             return .ready
         case .recording:
             return .recording
-        case .transcribing, .enhancing:
+        case .transcribing, .enhancing, .saving:
             return .processing
         }
     }
@@ -56,7 +56,7 @@ struct RecorderRecordButton: View {
         switch recordingState {
         case .idle, .recording:
             return false
-        case .starting, .transcribing, .enhancing, .busy:
+        case .starting, .transcribing, .enhancing, .busy, .saving:
             return true
         }
     }
@@ -137,6 +137,8 @@ struct RecorderRecordButton: View {
             return String(localized: "Enhancing recording")
         case .busy:
             return String(localized: "Recorder unavailable")
+        case .saving:
+            return String(localized: "Saving audio file")
         }
     }
 

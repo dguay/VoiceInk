@@ -13,6 +13,8 @@ enum ShortcutAction: Hashable, Sendable {
     case recorderPanelEscape
     case recorderPanelReturn
     case recorderPanelMode(Int)
+    /// A standalone tap of the Control key with this key code while recording.
+    case recorderPanelFileMode(UInt16)
 
     var userDefaultsKey: String {
         "Shortcut_\(storageName)"
@@ -20,7 +22,7 @@ enum ShortcutAction: Hashable, Sendable {
 
     var isStored: Bool {
         switch self {
-        case .recorderPanelEscape, .recorderPanelReturn, .recorderPanelMode:
+        case .recorderPanelEscape, .recorderPanelReturn, .recorderPanelMode, .recorderPanelFileMode:
             return false
         default:
             return true
@@ -53,6 +55,8 @@ enum ShortcutAction: Hashable, Sendable {
             return "recorderPanelReturn"
         case .recorderPanelMode(let index):
             return "recorderPanelMode_\(index)"
+        case .recorderPanelFileMode(let keyCode):
+            return "recorderPanelFileMode_\(keyCode)"
         }
     }
 
@@ -90,6 +94,8 @@ enum ShortcutAction: Hashable, Sendable {
             return String(localized: "Auto Send")
         case .recorderPanelMode(let index):
             return String(format: String(localized: "Select Mode %@"), Self.displayNumber(forRecorderPanelIndex: index))
+        case .recorderPanelFileMode:
+            return String(localized: "File Mode")
         }
     }
 

@@ -22,6 +22,7 @@ final class ShortcutMonitor {
         isKeyDown: @escaping @Sendable (UInt16) -> Bool = { CGEventSource.keyState(.combinedSessionState, key: $0) },
         isShortcutPressed: @escaping @Sendable (Shortcut) -> Bool = { $0.isCurrentlyPressed },
         heldRecordingShortcut: @escaping @Sendable () -> Shortcut? = { nil },
+        mouseButtonDownCount: @escaping @Sendable () -> UInt32 = { ShortcutMonitor.sessionMouseButtonDownCount() },
         allowsInput: @escaping @Sendable () -> Bool = { UserSessionInputPolicy.allowsShortcutHandling },
         allowsDispatch: @escaping @MainActor @Sendable () -> Bool = { UserSessionInputPolicy.allowsShortcutDispatch },
         workspaceNotificationCenter: NotificationCenter = NSWorkspace.shared.notificationCenter
@@ -33,6 +34,7 @@ final class ShortcutMonitor {
             isKeyDown: isKeyDown,
             isShortcutPressed: isShortcutPressed,
             heldRecordingShortcut: heldRecordingShortcut,
+            mouseButtonDownCount: mouseButtonDownCount,
             allowsInput: allowsInput,
             allowsDispatch: allowsDispatch
         )
@@ -106,6 +108,13 @@ final class ShortcutMonitor {
         return tapThread.performAndWait { worker.diagnosticSummary }
     }
 
+    /// Counts every mouse button press in the session, including clicks the tap does not see.
+    nonisolated static func sessionMouseButtonDownCount() -> UInt32 {
+        [CGEventType.leftMouseDown, .rightMouseDown, .otherMouseDown].reduce(UInt32(0)) {
+            $0 &+ CGEventSource.counterForEventType(.combinedSessionState, eventType: $1)
+        }
+    }
+
     isolated deinit {
         for observer in lifecycleObservers { workspaceNotificationCenter.removeObserver(observer) }
         stop()
@@ -134,6 +143,7 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
         var requiresStandaloneRelease = false
         var recoveredMissedRelease = false
         var modifierFlagsAtPress: NSEvent.ModifierFlags = []
+        var mouseButtonDownCountAtPress: UInt32?
     }
 
     private var shortcuts: [ShortcutAction: ShortcutState] = [:]
@@ -157,6 +167,7 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
     private let isKeyDown: @Sendable (UInt16) -> Bool
     private let isShortcutPressed: @Sendable (Shortcut) -> Bool
     private let heldRecordingShortcut: @Sendable () -> Shortcut?
+    private let mouseButtonDownCount: @Sendable () -> UInt32
     private let allowsInput: @Sendable () -> Bool
     private let allowsDispatch: @MainActor @Sendable () -> Bool
     private let owner: String
@@ -192,6 +203,7 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
         isKeyDown: @escaping @Sendable (UInt16) -> Bool,
         isShortcutPressed: @escaping @Sendable (Shortcut) -> Bool,
         heldRecordingShortcut: @escaping @Sendable () -> Shortcut?,
+        mouseButtonDownCount: @escaping @Sendable () -> UInt32,
         allowsInput: @escaping @Sendable () -> Bool,
         allowsDispatch: @escaping @MainActor @Sendable () -> Bool
     ) {
@@ -199,6 +211,7 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
         self.isKeyDown = isKeyDown
         self.isShortcutPressed = isShortcutPressed
         self.heldRecordingShortcut = heldRecordingShortcut
+        self.mouseButtonDownCount = mouseButtonDownCount
         self.allowsInput = allowsInput
         self.allowsDispatch = allowsDispatch
         self.owner = owner
@@ -525,7 +538,8 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
         invalidateStandaloneModifierCandidateForKeyboardEvent(
             kind: kind,
             inputCode: inputCode,
-            modifierFlags: modifierFlags
+            modifierFlags: modifierFlags,
+            isAutoRepeat: isAutoRepeat
         )
 
         if kind == .keyDown {
@@ -726,6 +740,14 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
         inputCode: UInt16,
         modifierFlags: NSEvent.ModifierFlags
     ) -> Bool {
+        if action.isRecorderPanelFileModeTap {
+            return kind == .flagsChanged && shortcut.isModifierOnly && shortcut.keyCode == inputCode
+                && FileModeControlTap.isStandalonePress(
+                    keyCode: inputCode,
+                    modifierFlags: modifierFlags,
+                    heldRecordingShortcut: heldRecordingPress
+                )
+        }
         guard action == .cancelRecorder || action == .recorderPanelEscape else {
             return matchesInput(shortcut, kind: kind, inputCode: inputCode, modifierFlags: modifierFlags)
         }
@@ -829,9 +851,12 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
 
         if state.isDown {
             if state.shortcut.shouldReleaseModifierEvent(keyCode: keyCode, modifierFlags: modifierFlags) {
+                // A click during the press makes it a chord, such as Control-click.
+                let clickedDuringPress = state.mouseButtonDownCountAtPress.map { $0 != mouseButtonDownCount() } ?? false
                 let shouldTrigger =
                     state.requiresStandaloneRelease
                     && !state.isInterrupted
+                    && !clickedDuringPress
                 let shouldDispatchUp = !state.requiresStandaloneRelease
                 let pressedAt = state.pressedAt
                 let recoveredPress = state.recoveredMissedRelease
@@ -865,7 +890,13 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
                 // Drop keys that are no longer held.
                 pressedKeyCodes = pressedKeyCodes.filter(isKeyDown)
             }
-            state.isInterrupted = state.requiresStandaloneRelease && !pressedKeyCodes.isEmpty
+            var otherPressedKeyCodes = pressedKeyCodes
+            if action.isRecorderPanelFileModeTap {
+                // A held recording key is not part of the tap.
+                if let heldKeyCode = heldRecordingKeyCode { otherPressedKeyCodes.remove(heldKeyCode) }
+                state.mouseButtonDownCountAtPress = mouseButtonDownCount()
+            }
+            state.isInterrupted = state.requiresStandaloneRelease && !otherPressedKeyCodes.isEmpty
             shortcuts[action] = state
             if !state.requiresStandaloneRelease {
                 dispatchShortcutDown(for: action, eventTime: eventTime, recoveredMissedRelease: recoveredMissedRelease)
@@ -887,7 +918,8 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
     private func invalidateStandaloneModifierCandidateForKeyboardEvent(
         kind: EventKind,
         inputCode: UInt16,
-        modifierFlags: NSEvent.ModifierFlags
+        modifierFlags: NSEvent.ModifierFlags,
+        isAutoRepeat: Bool
     ) {
         guard kind == .keyDown || kind == .keyUp || kind == .flagsChanged else {
             return
@@ -902,6 +934,11 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
                 continue
             }
 
+            // Auto-repeat from a held recording key does not make a File Mode tap a chord.
+            if action.isRecorderPanelFileModeTap, kind == .keyDown, isAutoRepeat, inputCode == heldRecordingKeyCode {
+                continue
+            }
+
             let isReleaseEvent = kind == .flagsChanged
                 && state.shortcut.shouldReleaseModifierEvent(
                     keyCode: inputCode,
@@ -912,6 +949,17 @@ private final class ShortcutMonitorWorker: @unchecked Sendable {
                 shortcuts[action] = state
             }
         }
+    }
+
+    /// The recording shortcut that started a hold-mode recording, while it is physically held.
+    private var heldRecordingPress: Shortcut? {
+        guard let shortcut = heldRecordingShortcut(), isShortcutPressed(shortcut) else { return nil }
+        return shortcut
+    }
+
+    private var heldRecordingKeyCode: UInt16? {
+        guard let shortcut = heldRecordingPress, shortcut.kind == .key else { return nil }
+        return shortcut.keyCode
     }
 
     private func handleShortcutInterruptions(keyCode: UInt16, eventTime: TimeInterval) {
