@@ -128,7 +128,7 @@ struct AndroidAppModeSettingsTests {
             isAIEnhancementEnabled: false)
         let defaultMode = ModeConfig(name: "Default", isAIEnhancementEnabled: false, isDefault: true)
         let backup = BackupFile(
-            version: "1.0", customPrompts: [], modeConfigs: [chat, defaultMode], modeShortcuts: nil,
+            version: "1.0", promptFormat: nil, customPrompts: [], modeConfigs: [chat, defaultMode], modeShortcuts: nil,
             vocabularyWords: nil, wordReplacements: nil, generalSettings: nil, customEmojis: nil,
             customCloudModels: nil)
 
