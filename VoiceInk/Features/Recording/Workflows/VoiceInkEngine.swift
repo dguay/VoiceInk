@@ -801,6 +801,14 @@ class VoiceInkEngine: NSObject, ObservableObject {
         return fileModeArming.toggle(during: recordingState)
     }
 
+    /// Turns File Mode off; an explicit mode choice returns the recording to transcription.
+    @discardableResult
+    func disarmFileMode() -> Bool {
+        guard fileModeArming.isArmed else { return false }
+        fileModeArming.reset()
+        return true
+    }
+
     /// Stops an armed recording and saves all of it as an audio file instead of transcribing it.
     private func stopFileModeRecording() async {
         // Read everything tied to this recording before stopping the hardware suspends.
@@ -815,6 +823,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
         activeRecordingStartID = nil
         partialTranscript = ""
         recordingState = .saving
+        let savingStartedAt = ContinuousClock.now
         // Live transcription keeps running while armed; only an armed stop discards it.
         cancelCurrentSession()
         clearActiveRecordingContext()
@@ -839,6 +848,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
         let task = Task { @MainActor in await saver.save(recordingAt: audioURL, stoppedAt: stoppedAt) }
         job.task = task
         let outcome = await task.value
+        await FileModeSavingIndicator.holdUntilNoticeable(since: savingStartedAt)
 
         if activeFileModeExport === job {
             await cleanupResources()

@@ -32699,6 +32699,34 @@
         }
       }
     },
+    "Saves this recording as an audio file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichert diese Aufnahme als Audiodatei"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegarde cet enregistrement comme fichier audio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この録音をオーディオファイルとして保存します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将此录音存储为音频文件"
+          }
+        }
+      }
+    },
     "Saving" : {
       "localizations" : {
         "de" : {
@@ -35858,6 +35886,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止录音"
+          }
+        }
+      }
+    },
+    "Stop recording and save audio file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme stoppen und Audiodatei speichern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter l'enregistrement et sauvegarder le fichier audio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音を停止してオーディオファイルを保存"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止录音并存储音频文件"
           }
         }
       }

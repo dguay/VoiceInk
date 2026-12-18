@@ -79,6 +79,8 @@ struct ProcessingStatusDisplay: View {
     enum Mode {
         case transcribing
         case enhancing
+        /// A File Mode recording is being exported to an audio file.
+        case saving
     }
 
     let mode: Mode
@@ -88,6 +90,7 @@ struct ProcessingStatusDisplay: View {
         switch mode {
         case .transcribing: return "Transcribing"
         case .enhancing: return "Enhancing"
+        case .saving: return "Saving"
         }
     }
 
@@ -95,6 +98,7 @@ struct ProcessingStatusDisplay: View {
         switch mode {
         case .transcribing: return 0.18
         case .enhancing: return 0.22
+        case .saving: return 0.12
         }
     }
 

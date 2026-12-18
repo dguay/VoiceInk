@@ -39,6 +39,8 @@ struct RecorderToggleButton: View {
 
 struct RecorderRecordButton: View {
     let recordingState: RecordingState
+    /// Armed or saving File Mode recordings use the File Mode accent.
+    var isFileMode: Bool = false
     let action: () -> Void
 
     private var visualState: VisualState {
@@ -96,17 +98,17 @@ struct RecorderRecordButton: View {
                 mark: AppTheme.HUD.inactiveMark
             )
         case .recording:
-            let red = AppTheme.Status.error
+            let tint = isFileMode ? AppTheme.HUD.fileModeAccent : AppTheme.Status.error
             return StateColors(
-                surface: red.opacity(0.92),
-                border: red.opacity(0.98),
+                surface: tint.opacity(0.92),
+                border: tint.opacity(0.98),
                 mark: AppTheme.OnDark.text
             )
         case .processing:
             return StateColors(
                 surface: AppTheme.OnDark.fill,
-                border: AppTheme.OnDark.fillStrong,
-                mark: AppTheme.OnDark.textSecondary
+                border: isFileMode ? AppTheme.HUD.fileModeAccent : AppTheme.OnDark.fillStrong,
+                mark: isFileMode ? AppTheme.HUD.fileModeAccent : AppTheme.OnDark.textSecondary
             )
         }
     }
@@ -130,7 +132,7 @@ struct RecorderRecordButton: View {
         case .starting:
             return String(localized: "Starting recording")
         case .recording:
-            return String(localized: "Stop recording")
+            return isFileMode ? String(localized: "Stop recording and save audio file") : String(localized: "Stop recording")
         case .transcribing:
             return String(localized: "Transcribing recording")
         case .enhancing:
@@ -251,15 +253,22 @@ struct RecorderModeButton: View {
     @ObservedObject private var modeManager = ModeManager.shared
     let buttonSize: CGFloat
     let padding: EdgeInsets
+    /// An explicit choice from the recorder; without one the picker activates the mode as before.
+    let modeChoice: RecorderModeChoice?
 
     @State private var isPopoverPresented = false
     @State private var isHoveringButton: Bool = false
     @State private var isHoveringPopover: Bool = false
     @State private var dismissWorkItem: DispatchWorkItem?
 
-    init(buttonSize: CGFloat = 28, padding: EdgeInsets = EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 7)) {
+    init(
+        buttonSize: CGFloat = 28,
+        padding: EdgeInsets = EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 7),
+        modeChoice: RecorderModeChoice? = nil
+    ) {
         self.buttonSize = buttonSize
         self.padding = padding
+        self.modeChoice = modeChoice
     }
 
     var body: some View {
@@ -278,12 +287,17 @@ struct RecorderModeButton: View {
             syncPopoverVisibility()
         }
         .popover(isPresented: $isPopoverPresented, arrowEdge: .bottom) {
-            ModePopover()
+            ModePopover(onSelect: popoverSelection)
                 .onHover {
                     isHoveringPopover = $0
                     syncPopoverVisibility()
                 }
         }
+    }
+
+    private var popoverSelection: ((ModeConfig) -> Void)? {
+        guard let modeChoice else { return nil }
+        return { config in _ = modeChoice.choose(config) }
     }
 
     private func syncPopoverVisibility() {
@@ -344,27 +358,32 @@ struct RecorderStatusDisplay: View {
     let currentState: RecordingState
     let audioMeterProvider: () -> AudioMeter
     let menuBarHeight: CGFloat?
+    let isFileMode: Bool
 
     init(
         currentState: RecordingState,
         audioMeterProvider: @escaping () -> AudioMeter,
-        menuBarHeight: CGFloat? = nil
+        menuBarHeight: CGFloat? = nil,
+        isFileMode: Bool = false
     ) {
         self.currentState = currentState
         self.audioMeterProvider = audioMeterProvider
         self.menuBarHeight = menuBarHeight
+        self.isFileMode = isFileMode
     }
 
     var body: some View {
         Group {
-            if currentState == .enhancing {
+            if currentState == .saving {
+                ProcessingStatusDisplay(mode: .saving, color: AppTheme.HUD.fileModeAccent).transition(.opacity)
+            } else if currentState == .enhancing {
                 ProcessingStatusDisplay(mode: .enhancing, color: AppTheme.OnDark.text).transition(.opacity)
             } else if currentState == .transcribing {
                 ProcessingStatusDisplay(mode: .transcribing, color: AppTheme.OnDark.text).transition(.opacity)
             } else if currentState == .recording {
                 AudioVisualizer(
                     audioMeterProvider: audioMeterProvider,
-                    color: AppTheme.OnDark.text,
+                    color: isFileMode ? AppTheme.HUD.fileModeAccent : AppTheme.OnDark.text,
                     isActive: true
                 )
                     .scaleEffect(y: menuBarHeight != nil ? min(1.0, (menuBarHeight! - 8) / 25) : 1.0, anchor: .center)
