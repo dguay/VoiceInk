@@ -11,7 +11,11 @@ struct UpdaterViewModelTests {
         let defaults = makeDefaults(suiteName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let adapter = OfficialUpdaterAdapterStub(canCheckForUpdates: true)
-        let updater: any UpdaterModule = UpdaterViewModel(defaults: defaults, adapter: adapter)
+        let updater: any UpdaterModule = UpdaterViewModel(
+            defaults: defaults,
+            adapter: adapter,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
+        )
 
         #expect(adapter.startCount == 1)
         #expect(updater.state.canCheckForUpdates)
@@ -48,7 +52,8 @@ struct UpdaterViewModelTests {
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
             adapter: adapter,
-            automaticUpdateScheduler: scheduler
+            automaticUpdateScheduler: scheduler,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
         )
 
         #expect(adapter.informationCheckCount == 1)
@@ -70,7 +75,8 @@ struct UpdaterViewModelTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
-            adapter: ForkUpdaterAdapter()
+            adapter: ForkUpdaterAdapter(),
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
         )
 
         #expect(!updater.state.canCheckForUpdates)
@@ -98,7 +104,8 @@ struct UpdaterViewModelTests {
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
             adapter: adapter,
-            sourceProvenance: nil
+            sourceProvenance: nil,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
         )
 
         updater.checkForUpdates()
@@ -173,7 +180,8 @@ struct UpdaterViewModelTests {
                 defaults: defaults,
                 now: { startedAt }
             ),
-            sourceProvenance: nil
+            sourceProvenance: nil,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
         )
 
         updater.checkForUpdates()
@@ -208,7 +216,8 @@ struct UpdaterViewModelTests {
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
             adapter: ForkUpdaterAdapter(transaction: transaction, defaults: defaults),
-            sourceProvenance: nil
+            sourceProvenance: nil,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
         )
         try await waitUntil { updater.state.failure == failure }
         #expect(updater.state.needsAttention)
@@ -258,6 +267,7 @@ struct UpdaterViewModelTests {
             defaults: defaults,
             adapter: ForkUpdaterAdapter(transaction: transaction, defaults: defaults),
             sourceProvenance: nil,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer(),
             // Its own gate: the shared one follows the test host app's engine, which may be busy.
             restartGate: UpdateRestartGate()
         )
@@ -303,6 +313,7 @@ struct UpdaterViewModelTests {
                 resumeRequestObserver: ForkUpdateResumeRequestObserverStub()
             ),
             sourceProvenance: nil,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer(),
             // Its own gate: the shared one follows the test host app's engine, which may be busy.
             restartGate: UpdateRestartGate()
         )
@@ -355,7 +366,8 @@ struct UpdaterViewModelTests {
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
             adapter: relaunchedAdapter,
-            sourceProvenance: provenance
+            sourceProvenance: provenance,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
         )
 
         #expect(relaunchedAdapter.state.lastUpdateCheckDate == completedAt)
@@ -379,6 +391,7 @@ struct UpdaterViewModelTests {
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
             adapter: ForkUpdaterAdapter(transaction: transaction),
+            notificationDeliverer: SilentUpdaterNotificationDeliverer(),
             // Its own gate: the shared one follows the test host app's engine, which may be busy.
             restartGate: UpdateRestartGate()
         )
@@ -420,7 +433,8 @@ struct UpdaterViewModelTests {
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
             adapter: ForkUpdaterAdapter(transaction: transaction),
-            sourceProvenance: provenance
+            sourceProvenance: provenance,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
         )
 
         updater.checkForUpdates()
@@ -446,6 +460,7 @@ struct UpdaterViewModelTests {
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
             adapter: ForkUpdaterAdapter(transaction: transaction),
+            notificationDeliverer: SilentUpdaterNotificationDeliverer(),
             // Its own gate: the shared one follows the test host app's engine, which may be busy.
             restartGate: UpdateRestartGate()
         )
@@ -503,7 +518,11 @@ struct UpdaterViewModelTests {
             transaction: transaction,
             resumeRequestObserver: resumeRequests
         )
-        let updater: any UpdaterModule = UpdaterViewModel(defaults: defaults, adapter: adapter)
+        let updater: any UpdaterModule = UpdaterViewModel(
+            defaults: defaults,
+            adapter: adapter,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
+        )
         try contextStore.persist(context)
 
         let handled = try ForkUpdateResumeCommand.runIfRequested(
@@ -554,7 +573,11 @@ struct UpdaterViewModelTests {
             transaction: transaction,
             powerState: ForkUpdatePowerStateStub(isLowPowerModeEnabled: true)
         )
-        let updater: any UpdaterModule = UpdaterViewModel(defaults: defaults, adapter: adapter)
+        let updater: any UpdaterModule = UpdaterViewModel(
+            defaults: defaults,
+            adapter: adapter,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
+        )
 
         adapter.checkForUpdateInformation()
         try await waitUntil { !updater.state.isPreparingUpdate }
@@ -570,7 +593,11 @@ struct UpdaterViewModelTests {
         let defaults = makeDefaults(suiteName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let adapter = OfficialUpdaterAdapterStub(canCheckForUpdates: false)
-        let updater: any UpdaterModule = UpdaterViewModel(defaults: defaults, adapter: adapter)
+        let updater: any UpdaterModule = UpdaterViewModel(
+            defaults: defaults,
+            adapter: adapter,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
+        )
         let candidate = StagedForkCandidate(
             forkCommit: "0123456789abcdef0123456789abcdef01234567",
             upstreamCommit: "fedcba9876543210fedcba9876543210fedcba98",
@@ -605,6 +632,7 @@ struct UpdaterViewModelTests {
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
             adapter: adapter,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer(),
             contextStore: contextStore,
             promptCopier: promptCopier,
             applicationExecutableURL: executableURL
@@ -678,6 +706,7 @@ struct UpdaterViewModelTests {
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
             adapter: ForkUpdaterAdapter(transaction: transaction),
+            notificationDeliverer: SilentUpdaterNotificationDeliverer(),
             // Its own gate: the shared one follows the test host app's engine, which may be busy.
             restartGate: UpdateRestartGate()
         )
@@ -1295,7 +1324,11 @@ struct UpdaterViewModelTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let adapter = OfficialUpdaterAdapterStub(canCheckForUpdates: true)
         adapter.canRestorePreviousVersion = true
-        let updater: any UpdaterModule = UpdaterViewModel(defaults: defaults, adapter: adapter)
+        let updater: any UpdaterModule = UpdaterViewModel(
+            defaults: defaults,
+            adapter: adapter,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
+        )
 
         #expect(updater.state.canRestorePreviousVersion)
         updater.showRestorePreviousVersion()
@@ -1377,7 +1410,8 @@ struct UpdaterViewModelTests {
 
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
-            adapter: ForkUpdaterAdapter(transaction: transaction)
+            adapter: ForkUpdaterAdapter(transaction: transaction),
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
         )
 
         #expect(updater.state.stagedUpdate == candidate)
@@ -1396,7 +1430,8 @@ struct UpdaterViewModelTests {
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
             adapter: ForkUpdaterAdapter(),
-            sourceProvenance: provenance
+            sourceProvenance: provenance,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
         )
 
         #expect(updater.state.sourceProvenance == provenance)
@@ -1524,7 +1559,8 @@ struct UpdaterViewModelTests {
 
         let updater: any UpdaterModule = UpdaterViewModel(
             defaults: defaults,
-            adapter: OfficialUpdaterAdapterStub(canCheckForUpdates: true)
+            adapter: OfficialUpdaterAdapterStub(canCheckForUpdates: true),
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
         )
 
         #expect(!updater.state.checksForUpdatesWhenDashboardAppears)
@@ -1545,11 +1581,13 @@ struct UpdaterViewModelTests {
         let secondAdapter = OfficialUpdaterAdapterStub(canCheckForUpdates: true)
         let firstUpdater: any UpdaterModule = UpdaterViewModel(
             defaults: firstDefaults,
-            adapter: firstAdapter
+            adapter: firstAdapter,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
         )
         let secondUpdater: any UpdaterModule = UpdaterViewModel(
             defaults: secondDefaults,
-            adapter: secondAdapter
+            adapter: secondAdapter,
+            notificationDeliverer: SilentUpdaterNotificationDeliverer()
         )
 
         firstUpdater.setChecksForUpdatesWhenDashboardAppears(false)
@@ -2029,4 +2067,9 @@ private final class OfficialUpdaterAdapterStub: UpdaterAdapter {
     func send(_ event: UpdaterAdapterEvent) {
         onEvent?(event)
     }
+}
+
+@MainActor
+private final class SilentUpdaterNotificationDeliverer: ForkUpdateNotificationDelivering {
+    func deliver(_ notification: ForkUpdateUserNotification, action: @escaping () -> Void) {}
 }

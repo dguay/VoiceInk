@@ -593,6 +593,7 @@ struct VoiceInkApp: App {
 
     /// Only one notification fits on screen, so show at most one launch reminder.
     private func showLaunchRemindersIfNeeded() {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         guard !didShowLaunchReminders else { return }
         didShowLaunchReminders = true
 
