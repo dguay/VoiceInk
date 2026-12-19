@@ -136,7 +136,14 @@ final class NotificationManager {
             backing: .buffered,
             defer: false
         )
-        panel.contentView = hostingView
+        // Wrap hostingView so it is not panel.contentView directly: on macOS 26, a direct
+        // contentView NSHostingView still attaches WindowSizeBridge even with sizingOptions = [],
+        // which can fight panel frame updates during rapid toast replacement and throw NSGenericException.
+        let container = NSView()
+        hostingView.frame = container.bounds
+        hostingView.autoresizingMask = [.width, .height]
+        container.addSubview(hostingView)
+        panel.contentView = container
         panel.isFloatingPanel = true
         panel.level = .mainMenu
         panel.backgroundColor = .clear
