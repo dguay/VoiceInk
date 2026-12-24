@@ -11,7 +11,7 @@ private struct WarmTestModel: TranscriptionModel {
     let name: String
     var displayName: String { "Model \(name)" }
     let description = "Test model"
-    let provider: ModelProvider = .groq
+    var provider: ModelProvider = .groq
     let isMultilingualModel = false
     let supportedLanguages: [String: String] = ["en": "English"]
 }
@@ -99,6 +99,7 @@ private func makeRecording(in directory: URL) throws -> URL {
 struct PhoneDictationWarmTranscriberTests {
     private final class ModelBox {
         var name = "parakeet-a"
+        var provider: ModelProvider = .groq
     }
 
     private func makeContext() throws -> ModelContext {
@@ -117,7 +118,7 @@ struct PhoneDictationWarmTranscriberTests {
             dependencies: .init(
                 resolveConfiguration: { mode in
                     TranscriptionRuntimeConfiguration(
-                        mode: mode, model: WarmTestModel(name: model.name), language: "en",
+                        mode: mode, model: WarmTestModel(name: model.name, provider: model.provider), language: "en",
                         isRealtimeEnabled: false)
                 },
                 makeTranscriber: { factory.make() },
@@ -207,6 +208,25 @@ struct PhoneDictationWarmTranscriberTests {
         // Releasing does nothing without a warm transcriber.
         await pipeline.releaseWarmTranscriber()
         #expect(factory.made.allSatisfy { $0.cleanupCount == 1 })
+    }
+
+    @Test(arguments: [true, false])
+    func speechifyParagraphsSurviveTextFormatting(warm: Bool) async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let dictated = "Hi Sam,\n\nThe build is ready.\n\nThanks"
+        let model = ModelBox()
+        model.provider = .speechify
+        let pipeline = pipeline(
+            context: try makeContext(), factory: TranscriberFactory(output: dictated), model: model,
+            recordings: directory.appendingPathComponent("R"), warm: warm)
+        var formattingMode = mode
+        formattingMode.isTextFormattingEnabled = true
+
+        let result = try await pipeline.transcribe(
+            audioURL: try makeRecording(in: directory), mode: formattingMode)
+
+        #expect(result.finalText == dictated)
     }
 
     @Test func aPhoneRequestReportsEveryStepAndNoText() async throws {

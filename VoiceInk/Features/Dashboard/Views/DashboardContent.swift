@@ -46,6 +46,7 @@ struct DashboardContent: View {
     @Query(Self.recentTranscriptionsDescriptor()) private var recentTranscriptionCandidates: [Transcription]
     /// A recording opened from Recent Transcripts, shown in the History detail sheet.
     @State private var detailTranscription: Transcription?
+    @State private var yearInReview: Int?
 
     private static func recentTranscriptionsDescriptor() -> FetchDescriptor<Transcription> {
         var descriptor = FetchDescriptor<Transcription>(
@@ -108,6 +109,9 @@ struct DashboardContent: View {
         .task {
             refreshStats()
         }
+        .onChange(of: statsSummary.allTimeDailyActivity, initial: true) { _, dailyActivity in
+            yearInReview = YearInReviewAvailability.year(dailyActivity: dailyActivity)
+        }
         .onAppear {
             refreshAccessibilityStatus()
             updaterViewModel.checkForUpdatesIfDue()
@@ -160,7 +164,13 @@ struct DashboardContent: View {
                 DashboardTrialStrip(licenseState: licenseState, onEnterKey: onAddLicenseKey)
             }
 
-            greetingHeader(subtitle: headerSubtitle(home: home, details: details))
+            HStack(alignment: .center, spacing: 20) {
+                greetingHeader(subtitle: headerSubtitle(home: home, details: details))
+
+                if let yearInReview {
+                    YearInReviewButton(year: yearInReview, container: modelContext.container)
+                }
+            }
 
             if hasAutoLearnFailure, isAutoLearnEnabled {
                 Button {

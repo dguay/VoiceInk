@@ -112,7 +112,7 @@ final class NotificationManager {
         dismissNotification()
     }
 
-    // MARK: - Private
+    // MARK: - Panel presentation
 
     private static var appearAnimation: Animation {
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -120,7 +120,7 @@ final class NotificationManager {
             : .spring(response: 0.35, dampingFraction: 0.8)
     }
 
-    private func makePanel() -> NSPanel {
+    func makePanel() -> NSPanel {
         let hostingView = NSHostingView(
             rootView: NotificationHostView(
                 presentation: presentation,
@@ -136,14 +136,16 @@ final class NotificationManager {
             backing: .buffered,
             defer: false
         )
-        // Wrap hostingView so it is not panel.contentView directly: on macOS 26, a direct
-        // contentView NSHostingView still attaches WindowSizeBridge even with sizingOptions = [],
-        // which can fight panel frame updates during rapid toast replacement and throw NSGenericException.
-        let container = NSView()
+
+        // A root NSHostingView can resize the panel from windowDidLayout during
+        // an animation, even with sizingOptions disabled. Keep frame changes
+        // one-way from AppKit to SwiftUI so layout cannot feed back on itself.
+        let container = NSView(frame: .zero)
+        panel.contentView = container
         hostingView.frame = container.bounds
         hostingView.autoresizingMask = [.width, .height]
         container.addSubview(hostingView)
-        panel.contentView = container
+
         panel.isFloatingPanel = true
         panel.level = .mainMenu
         panel.backgroundColor = .clear

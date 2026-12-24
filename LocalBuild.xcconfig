@@ -15,3 +15,9 @@ PROVISIONING_PROFILE_SPECIFIER =
 // Add LOCAL_BUILD compilation flag so Swift code can use #if LOCAL_BUILD
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) LOCAL_BUILD
 VOICEINK_UPDATER_KIND = fork
+
+// Xcode 26 compiles the .metal files cohere-metal declares as `.copy` resources, against macOS 15,
+// where their Metal 4 code fails to build. Skip them there: the app then hides the Cohere GPU engine
+// (see CohereMetalSupport.hasBundledKernels). Xcode 27 copies the files, so they stay in the build.
+COHERE_METAL_EXCLUDED_SOURCES_2600 = Kernels.metal Alignment.metal Compact.metal
+EXCLUDED_SOURCE_FILE_NAMES = $(inherited) $(COHERE_METAL_EXCLUDED_SOURCES_$(XCODE_VERSION_MAJOR))
