@@ -174,9 +174,14 @@ extension UpdaterAdapter {
 
 @MainActor
 enum ProductionUpdaterAdapter {
-    static func make(defaults: UserDefaults = .standard) -> any UpdaterAdapter {
+    /// A test host shares the installed app's updater files and preferences, so it gets an adapter
+    /// that never checks, resumes, or records an update.
+    static func make(
+        defaults: UserDefaults = .standard,
+        isTestHost: Bool = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    ) -> any UpdaterAdapter {
         #if LOCAL_BUILD
-            if let transaction = ForkUpdateTransaction.production() {
+            if !isTestHost, let transaction = ForkUpdateTransaction.production() {
                 ForkUpdaterAdapter(transaction: transaction, defaults: defaults)
             } else {
                 ForkUpdaterAdapter()
