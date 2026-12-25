@@ -67,11 +67,30 @@ make test-updater
 
 Run a single suite directly by path, for example `bash scripts/tests/install-local-update-test.sh`.
 
+## Full Gate
+
+```bash
+make gate
+```
+
+`make gate` runs every check a change must pass, and fails if any group fails:
+
+| Group | Runs |
+|---|---|
+| `updater` | `scripts/test-updater.sh` |
+| `mac` | `VoiceInkTests`, built with the settings the fork updater tests with |
+| `android` | `assembleDebug`, `testDebugUnitTest` and `lintDebug` |
+
+The groups run at the same time. The gate prints `PASS` or `FAIL` with the time of each group, and for a failed group the part of its output that explains the failure. Full logs, the Mac result bundle and the derived data stay in `build/gate`, so later runs in the same checkout are incremental; delete that folder for a clean build. The `mac` group needs `whisper.xcframework` (`make setup`), and the `android` group needs a JDK and the Android SDK (see `android/README.md`).
+
+Run `./scripts/gate.sh --sequential` to run the groups one after another, for example when the Mac is already busy.
+
 ## Other Commands
 
 - `make check` — verify required tools
 - `make bootstrap` — register the clone, run local-update preflights, and build with source provenance
 - `make test-updater` — run the updater shell test suites
+- `make gate` — run every check: updater suites, Mac unit tests, and the Android build, tests and lint
 - `make whisper` — prepare `whisper.xcframework`
 - `make build` — build the standard Debug configuration
 - `make dev` — build and launch `VoiceInk Dev.app`

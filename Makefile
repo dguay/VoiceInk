@@ -8,7 +8,7 @@ VOICEINK_FORK_COMMIT ?= $(shell git rev-parse HEAD 2>/dev/null)
 VOICEINK_UPSTREAM_COMMIT ?= $(shell git merge-base HEAD refs/remotes/upstream/main 2>/dev/null)
 RUN_APP_NAME ?= VoiceInk
 
-.PHONY: all bootstrap clean whisper setup build local check healthcheck help dev run release release-setup test-updater
+.PHONY: all bootstrap clean whisper setup build local check healthcheck help dev run release release-setup test-updater gate
 
 # Default target
 all: check build
@@ -30,6 +30,10 @@ healthcheck: check
 # Run every updater shell test suite; fails if any suite fails.
 test-updater:
 	@./scripts/test-updater.sh
+
+# Full gate: updater suites, Mac unit tests, and the Android build, tests and lint, run together.
+gate:
+	@./scripts/gate.sh
 
 # Register this clone, validate local-update prerequisites, and build it with source provenance.
 bootstrap:
@@ -159,6 +163,7 @@ help:
 	@echo "  bootstrap          Register this clone, run preflights, and build with source provenance"
 	@echo "  check/healthcheck  Check if required CLI tools are installed"
 	@echo "  test-updater       Run the updater shell test suites (bootstrap also runs them)"
+	@echo "  gate               Run every check together: updater suites, Mac unit tests, Android build, tests and lint"
 	@echo "  whisper            Clone and build whisper.cpp XCFramework"
 	@echo "  setup              Copy whisper XCFramework to VoiceInk project"
 	@echo "  build              Build the VoiceInk Xcode project"
