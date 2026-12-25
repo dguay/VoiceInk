@@ -57,7 +57,7 @@ check_android() {
     # Gradle refuses to run when ANDROID_SDK_ROOT, the older name, points at another SDK.
     env -u ANDROID_SDK_ROOT \
         ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}" \
-        ./gradlew --no-daemon -q assembleDebug testDebugUnitTest lintDebug
+        ./gradlew --no-daemon --console=plain assembleDebug testDebugUnitTest lintDebug
 }
 
 # The part of a failed group's log that explains the failure.
@@ -73,7 +73,21 @@ explain_failure() {
                 /^Updater tests:/' "$log")"
             ;;
         mac)
-            excerpt="$(grep -E "(^|: )(fatal )?error: |' failed on '|Restarting after|^\*\* " "$log")"
+            # xcodebuild prints which tests failed, the result bundle also says why.
+            excerpt="$(
+                grep -E "(^|: )(fatal )?error: |' failed on '|Restarting after|^\*\* " "$log"
+                xcrun xcresulttool get test-results summary --path "$gate_directory/mac.xcresult" 2>/dev/null \
+                    | grep -E '"(failureText|testIdentifierString)" :'
+            )"
+            ;;
+        android)
+            # Compiler errors, each failed task or test with its details, then Gradle's own summary.
+            excerpt="$(awk '
+                /^FAILURE: / { summary = 1 }
+                / FAILED$/ { details = 1; print; next }
+                details && /^ / { print; next }
+                { details = 0 }
+                summary || /^e: |error: /' "$log")"
             ;;
     esac
     printf '%s\n' "${excerpt:-$(cat "$log")}" | tail -100
