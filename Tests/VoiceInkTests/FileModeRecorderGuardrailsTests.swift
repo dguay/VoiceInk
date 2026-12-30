@@ -126,7 +126,7 @@ private final class ReturnPanel {
         let harness = harness
         let monitor = ShortcutMonitor(
             owner: "file-mode-return-tests",
-            makeEventTap: { _, handler in
+            makeEventTap: { _, _, handler in
                 harness.install(handler)
                 return ReturnTestEventTap()
             },
