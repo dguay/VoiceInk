@@ -1542,13 +1542,21 @@ struct UpdaterViewModelTests {
     @Test
     func productionAdapterMatchesTheBuildConfiguration() {
         #if LOCAL_BUILD
-            let adapter = ProductionUpdaterAdapter.make()
+            let adapter = ProductionUpdaterAdapter.make(isTestHost: false)
             #expect(adapter is ForkUpdaterAdapter)
             #expect(adapter.state.canCheckForUpdates)
         #else
             #expect(ProductionUpdaterAdapter.make() is SparkleUpdaterAdapter)
         #endif
     }
+
+    #if LOCAL_BUILD
+        @Test
+        func testHostCannotRunTheInstalledAppsUpdater() {
+            // Only inspects the state: starting a check here would run the real updater on a regression.
+            #expect(ProductionUpdaterAdapter.make().state == .unavailable)
+        }
+    #endif
 
     @Test
     func automaticCheckPreferenceMigratesFromSparkleWithoutLosingTheChoice() {
