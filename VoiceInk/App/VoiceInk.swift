@@ -606,7 +606,7 @@ struct VoiceInkApp: App {
                 title: String(localized: "VoiceInk needs full access to work properly."),
                 type: .warning,
                 duration: 7.0,
-                actionButton: (String(localized: "Open Settings"), ControlPermission.openSettings)
+                actionButton: (String(localized: "Open Settings"), { PermissionGuideController.shared.start(for: .accessibility) })
             )
             return
         case .notGranted:
@@ -614,7 +614,7 @@ struct VoiceInkApp: App {
                 title: String(localized: "Allow VoiceInk in \(ControlPermission.settingsName)"),
                 type: .warning,
                 duration: 7.0,
-                actionButton: (String(localized: "Open Settings"), ControlPermission.openSettings)
+                actionButton: (String(localized: "Open Settings"), { PermissionGuideController.shared.start(for: .accessibility) })
             )
             return
         }

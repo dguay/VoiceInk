@@ -133,13 +133,14 @@ struct AndroidAppModeSettingsTests {
             customCloudModels: nil)
 
         let restored = try JSONDecoder().decode(BackupFile.self, from: JSONEncoder().encode(backup))
-        #expect(restored.modeConfigs.map(\.id) == [chat.id, defaultMode.id])
-        let rules = try #require(restored.modeConfigs.first?.androidAppConfigs)
+        let restoredModes = try #require(restored.modeConfigs)
+        #expect(restoredModes.map(\.id) == [chat.id, defaultMode.id])
+        let rules = try #require(restoredModes.first?.androidAppConfigs)
         #expect(rules.map(\.packageName) == ["org.telegram.messenger"])
         #expect(rules.map(\.appName) == ["Telegram"])
-        #expect(restored.modeConfigs.last?.androidAppConfigs == nil)
+        #expect(restoredModes.last?.androidAppConfigs == nil)
         #expect(
-            PhoneModeResolver.mode(forApp: "org.telegram.messenger", configurations: restored.modeConfigs)?.id
+            PhoneModeResolver.mode(forApp: "org.telegram.messenger", configurations: restoredModes)?.id
                 == chat.id)
     }
 
@@ -148,8 +149,9 @@ struct AndroidAppModeSettingsTests {
             {"version":"1.40","customPrompts":[],"modeConfigs":[\(legacyModeJSON)]}
             """
         let backup = try JSONDecoder().decode(BackupFile.self, from: Data(json.utf8))
-        #expect(backup.modeConfigs.map(\.name) == ["Writing"])
-        #expect(backup.modeConfigs.first?.androidAppConfigs == nil)
+        let modes = try #require(backup.modeConfigs)
+        #expect(modes.map(\.name) == ["Writing"])
+        #expect(modes.first?.androidAppConfigs == nil)
     }
 }
 

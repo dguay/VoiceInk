@@ -264,8 +264,9 @@ struct ScopedAutoDetectSettingsTests {
             customCloudModels: nil
         )
         let restored = try JSONDecoder().decode(BackupFile.self, from: JSONEncoder().encode(backup))
-        #expect(restored.modeConfigs.first?.allowedAutoDetectLanguages == ["en", "fr"])
-        #expect(restored.modeConfigs.last?.allowedAutoDetectLanguages == nil)
+        let restoredModes = try #require(restored.modeConfigs)
+        #expect(restoredModes.first?.allowedAutoDetectLanguages == ["en", "fr"])
+        #expect(restoredModes.last?.allowedAutoDetectLanguages == nil)
 
         // Clearing the allowed list removes the field and restores unconstrained Auto-detect.
         bilingualMode.allowedAutoDetectLanguages = []
