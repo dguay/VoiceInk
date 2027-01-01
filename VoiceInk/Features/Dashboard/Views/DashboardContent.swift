@@ -357,7 +357,7 @@ struct DashboardContent: View {
     private var accessibilityReminder: some View {
         DashboardAccessibilityReminder(
             status: controlPermissionStatus,
-            onOpenSettings: ControlPermission.openSettings
+            onOpenSettings: { PermissionGuideController.shared.start(for: .accessibility) }
         )
     }
 
@@ -794,10 +794,14 @@ private struct DashboardAccessibilityReminder: View {
             .frame(width: 34, height: 34)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+
+                    PermissionReasonButton(pane: .accessibility)
+                }
 
                 Text(message)
                     .font(.subheadline)
